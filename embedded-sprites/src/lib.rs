@@ -1,4 +1,6 @@
 #![no_std]
+#![feature(generic_const_exprs)]
+#![feature(const_slice_make_iter)]
 
 //! Embedded no std graphics library for bundling image at compile time, to be used at the [embedded-graphics](https://crates.io/crates/embedded-graphics) crate.
 //!
@@ -40,7 +42,7 @@ pub use embedded_sprites_proc_macro::*;
 
 #[doc(hidden)]
 pub mod private {
-	use embedded_graphics::{pixelcolor::Bgr888, prelude::RgbColor};
+	use embedded_graphics::{pixelcolor::{Bgr888, Rgb888}, prelude::*};
 
 	pub trait Image {
 		type Color: RgbColor;
@@ -50,9 +52,22 @@ pub mod private {
 		type Color = C;
 	}
 
+	impl<C: RgbColor> Image for crate::image::CompressedImage<'_, C> {
+		type Color = C;
+	}
+
 	// Stolen from https://docs.rs/embedded-graphics-core/0.3.2/src/embedded_graphics_core/pixelcolor/conversion.rs.html#3-6
 	pub const fn convert_channel(value: u8, from_max: u8, to_max: u8) -> u8 {
 		((value as u16 * to_max as u16 + from_max as u16 / 2) / from_max as u16) as u8
+	}
+
+	pub fn convert_rle_format<C: PixelColor + From<Rgb888>, const N: usize>(src: &[u8; N * 4], dest: &mut [(C, u8); N]) {
+		let mut idx = 0;
+
+		while idx < src.len() {
+			dest[idx] = (Rgb888::new(src[idx * 4], src[idx * 4 + 1], src[idx * 4 + 2]).into(), src[idx * 4 + 3]);
+			idx += 1;
+		}
 	}
 
 	pub const fn convert_from_bgr888<C: RgbColor>(r: u8, g: u8, b: u8) -> (u8, u8, u8) {

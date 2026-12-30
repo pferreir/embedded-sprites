@@ -5,7 +5,7 @@ use embedded_graphics::{
 	Drawable,
 };
 use embedded_graphics_simulator::{OutputSettingsBuilder, SimulatorDisplay, Window};
-use embedded_sprites::{image::Image, include_image, sprite::Sprite};
+use embedded_sprites::{image::{CompressedImage, Image}, include_image, sprite::Sprite};
 
 const CARGO_PKG_NAME: &str = env!("CARGO_PKG_NAME");
 

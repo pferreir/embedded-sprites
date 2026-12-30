@@ -1,6 +1,6 @@
 use crate::image::Image;
 use core::fmt::Debug;
-use embedded_graphics::{geometry::Point, pixelcolor::PixelColor, prelude::DrawTarget, Drawable, Pixel};
+use embedded_graphics::{geometry::Point, pixelcolor::PixelColor, prelude::*, primitives::Rectangle, Drawable, Pixel};
 
 /// A [`Sprite`] given a [`Image`](crate::image::Image) a postion and make it draw able.
 ///
@@ -63,5 +63,11 @@ impl<'a, C: PixelColor> Drawable for Sprite<'a, C> {
 			tm_lengt: self.image.transparency.len() * 8,
 			sprite: self,
 		})
+	}
+}
+
+impl<'a, C: PixelColor> Dimensions for Sprite<'a, C> {
+	fn bounding_box(&self) -> Rectangle {
+		Rectangle::new(self.offset, Size::new(self.image.width as u32, self.image.height as u32))
 	}
 }

@@ -1,6 +1,6 @@
 use core::{
-	fmt,
-	fmt::{Debug, Display, Formatter},
+	fmt::{self, Debug, Display, Formatter},
+	marker::PhantomData,
 };
 use embedded_graphics::pixelcolor::PixelColor;
 
@@ -11,8 +11,22 @@ use embedded_graphics::pixelcolor::PixelColor;
 #[derive(Debug)]
 pub struct Image<'a, C: PixelColor> {
 	pub(crate) width: u16,
+	pub(crate) height: u16,
 	pub(crate) transparency: &'a [u8],
 	pub(crate) colors: &'a [C],
+}
+
+/// Store image data.
+///
+/// Image can be constructed using the [`include_image`](crate::include_image) macro at compile time.
+/// To draw an image it must be put inside a [`Sprite`](crate::sprite::Sprite).
+#[derive(Debug)]
+pub struct CompressedImage<'a, C: PixelColor> {
+	pub(crate) width: u16,
+	pub(crate) height: u16,
+	pub(crate) transparency: &'a [u8],
+	pub(crate) data: &'a [u8],
+	_c: PhantomData<C>
 }
 
 #[derive(Debug, Eq, PartialEq)]
@@ -87,6 +101,26 @@ impl<'a, C: PixelColor> Image<'a, C> {
 			colors,
 			transparency,
 			width,
+			height,
+		})
+	}
+}
+
+impl<'a, C: PixelColor> CompressedImage<'a, C> {
+	pub const fn new(data: &'a [u8], transparency: &'a [u8], width: u16, height: u16) -> Result<Self, Error> {
+		let img_len = data.len() / 3;
+		if !img_len.is_multiple_of(width as usize) {
+			return Err(Error::WrongPixelLength(Dimension::Width));
+		};
+		if img_len / width as usize != height as usize {
+			return Err(Error::WrongPixelLength(Dimension::Height));
+		};
+		Ok(Self {
+			data,
+			transparency,
+			width,
+			height,
+			_c: PhantomData
 		})
 	}
 }
@@ -155,14 +189,14 @@ mod tests {
 		//todo: check if iterator of image is identical if I put them inside a sprite
 	}
 	#[test]
-	fn create_image_wrong_widht() {
+	fn create_image_wrong_width() {
 		assert_eq!(
 			Image::new(&IMAGE_DATA, &transparency![0, 0, 0, 0], 4, 2).unwrap_err(),
 			Error::WrongPixelLength(Dimension::Width)
 		);
 	}
 	#[test]
-	fn create_image_wrong_hight() {
+	fn create_image_wrong_height() {
 		assert_eq!(
 			Image::new(&IMAGE_DATA, &transparency![0, 0, 0, 0], 3, 3).unwrap_err(),
 			Error::WrongPixelLength(Dimension::Height)
